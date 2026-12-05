@@ -4,7 +4,7 @@
 
 # 🅿️ SmartPark RealTime IoT — Estacionamiento Inteligente en Tiempo Real
 
-[![Python](https://img.shields.io/badge/Python-3.10%2B-3776AB?logo=python&logoColor=white&style=for-the-badge)](https://www.python.org/) [![FastAPI](https://img.shields.io/badge/Backend-FastAPI%20%2B%20WebSockets-009688?logo=fastapi&logoColor=white&style=for-the-badge)](https://fastapi.tiangolo.com/) [![RapidOCR](https://img.shields.io/badge/Visión-RapidOCR%20PP--OCRv4%20(ONNX)-8B5CF6?style=for-the-badge)](https://github.com/RapidAI/RapidOCR) [![ESP32](https://img.shields.io/badge/IoT-ESP32%20%2B%20Arduino%20Uno-00979D?logo=arduino&logoColor=white&style=for-the-badge)](hardware/) [![SQLite](https://img.shields.io/badge/Database-SQLite%20WAL-003B57?logo=sqlite&logoColor=white&style=for-the-badge)](backend/database.py)
+[![Python](https://img.shields.io/badge/Python-3.10%2B-3776AB?logo=python&logoColor=white&style=for-the-badge)](https://www.python.org/) [![FastAPI](https://img.shields.io/badge/Backend-FastAPI%20%2B%20WebSockets-009688?logo=fastapi&logoColor=white&style=for-the-badge)](https://fastapi.tiangolo.com/) [![RapidOCR](https://img.shields.io/badge/Visi%C3%B3n-RapidOCR%20PP--OCRv4%20%28ONNX%29-8B5CF6?style=for-the-badge)](https://github.com/RapidAI/RapidOCR) [![ESP32](https://img.shields.io/badge/IoT-ESP32%20%2B%20Arduino%20Uno-00979D?logo=arduino&logoColor=white&style=for-the-badge)](hardware/) [![SQLite](https://img.shields.io/badge/Database-SQLite%20WAL-003B57?logo=sqlite&logoColor=white&style=for-the-badge)](backend/database.py)
 
 </div>
 
