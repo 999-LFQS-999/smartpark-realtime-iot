@@ -1,0 +1,10 @@
+{
+    "camera_url": "http://192.168.1.50:8080/photo.jpg",
+    "esp32_ip": "192.168.1.120",
+    "esp32_port": 80,
+    "arduino_port": "COM3",
+    "arduino_baud": 9600,
+    "tarifa_minuto": 2.6,
+    "simulacion_activa": false,
+    "tiempo_barrera_segundos": 4
+}

@@ -1,0 +1,457 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>SmartPark RealTime IoT — Centro de Control</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;500;600;700;800&family=JetBrains+Mono:wght@400;600;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="/static/style.css">
+</head>
+<body class="dark-theme">
+
+  <!-- Banner de Emergencia por Humo / Incendio -->
+  <div id="banner-incendio" class="banner-alerta hidden">
+    <div class="banner-content">
+      <span class="alerta-icono">🔥</span>
+      <div class="alerta-texto">
+        <h3>¡ALERTA CRÍTICA DE HUMO DETECTADA EN EL PARQUEO!</h3>
+        <p>Buzzer activado y protocolo de emergencia en curso.</p>
+      </div>
+      <button id="btn-silenciar-alarma" class="btn-banner">🔇 Silenciar Alarma</button>
+    </div>
+  </div>
+
+  <div class="app-container">
+    <!-- Header Principal -->
+    <header class="app-header glass">
+      <div class="header-brand">
+        <div class="logo-box">
+          <span class="logo-icon">🅿️</span>
+        </div>
+        <div>
+          <h1 class="brand-title">SmartPark <span class="gradient-text">RealTime IoT</span></h1>
+          <p class="brand-subtitle">Visión Artificial PP-OCRv4 • ESP32 Wi-Fi • Arduino Edge Telemetry</p>
+        </div>
+      </div>
+
+      <!-- Barra de Estados de Conectividad -->
+      <div class="system-status-pills">
+        <div class="status-pill" id="pill-ws">
+          <span class="pill-dot"></span>
+          <span class="pill-label">WebSocket:</span>
+          <span class="pill-val">Conectando...</span>
+        </div>
+        <div class="status-pill" id="pill-esp32">
+          <span class="pill-dot"></span>
+          <span class="pill-label">ESP32 (Wi-Fi):</span>
+          <span class="pill-val">Listo</span>
+        </div>
+        <div class="status-pill" id="pill-arduino">
+          <span class="pill-dot"></span>
+          <span class="pill-label">Arduino USB:</span>
+          <span class="pill-val">Detectando...</span>
+        </div>
+        <button id="btn-abrir-config" class="btn-icon-config" title="Configurar IPs, Puertos y Tarifas">
+          ⚙️ Ajustes
+        </button>
+      </div>
+    </header>
+
+    <!-- Barra de KPIs en Tiempo Real -->
+    <section class="kpi-strip">
+      <div class="kpi-card glass">
+        <div class="kpi-icon kpi-green">🅿️</div>
+        <div class="kpi-body">
+          <span class="kpi-label">Cupos Disponibles</span>
+          <span class="kpi-value" id="kpi-cupos-val">2 / 2</span>
+          <span class="kpi-sub" id="kpi-cupos-sub">Sensores en línea</span>
+        </div>
+      </div>
+
+      <div class="kpi-card glass">
+        <div class="kpi-icon kpi-blue">🚘</div>
+        <div class="kpi-body">
+          <span class="kpi-label">Vehículos Activos</span>
+          <span class="kpi-value" id="kpi-activos-val">0</span>
+          <span class="kpi-sub" id="kpi-activos-sub">Ingresos hoy: 0</span>
+        </div>
+      </div>
+
+      <div class="kpi-card glass">
+        <div class="kpi-icon kpi-amber">💰</div>
+        <div class="kpi-body">
+          <span class="kpi-label">Recaudación Total</span>
+          <span class="kpi-value" id="kpi-recaudacion-val">Bs. 0.00</span>
+          <span class="kpi-sub" id="kpi-recaudacion-sub">Hoy: Bs. 0.00</span>
+        </div>
+      </div>
+
+      <div class="kpi-card glass">
+        <div class="kpi-icon kpi-cyan">🧠</div>
+        <div class="kpi-body">
+          <span class="kpi-label">Motor Visión IA</span>
+          <span class="kpi-value kpi-value-sm" id="kpi-ia-motor">RapidOCR PP-OCRv4</span>
+          <span class="kpi-sub" id="kpi-ia-metrics">Esperando captura...</span>
+        </div>
+      </div>
+    </section>
+
+    <!-- Grid de Control y Monitoreo -->
+    <main class="dashboard-grid">
+
+      <!-- TARJETA 1: Visor de Cámara IP y Reconocimiento de Placas -->
+      <section class="card glass vision-card">
+        <div class="card-header">
+          <div class="card-title-group">
+            <span class="card-icon">📸</span>
+            <h2>Visión Artificial &amp; Acceso</h2>
+          </div>
+          <div class="card-header-actions">
+            <button id="btn-reconectar-cam" class="btn-mini" title="Reconectar video en vivo">🔄 Reconectar</button>
+            <span class="badge-live" id="badge-cam-status">Cámara Activa</span>
+          </div>
+        </div>
+
+        <div class="camera-stream-wrapper">
+          <div class="camera-viewport">
+            <img id="img-cam-preview" src="data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='640' height='360' viewBox='0 0 640 360'><rect width='640' height='360' fill='%230f172a'/><text x='50%25' y='50%25' fill='%2364748b' font-family='sans-serif' font-size='18' text-anchor='middle'>📷 Esperando transmisión de video...</text></svg>" alt="Captura de Cámara IP">
+            <div class="scanline"></div>
+            <div class="viewfinder-corners"></div>
+
+            <!-- HUD de Alerta de Detección e IA en Vivo -->
+            <div id="cam-hud-alert" class="cam-hud-alert hidden">
+              <div class="hud-scanner-ring"></div>
+              <div class="hud-msg-box">
+                <h4 id="hud-alert-title">¡VEHÍCULO DETECTADO!</h4>
+                <p id="hud-alert-desc">Tomando foto y analizando placa con IA...</p>
+              </div>
+            </div>
+
+            <div class="camera-overlay">
+              <span id="cam-timestamp">--:--:--</span>
+              <span id="cam-mode-tag" class="cam-mode-tag">🔴 EN VIVO</span>
+              <span id="cam-ip-badge">IP: --</span>
+            </div>
+          </div>
+        </div>
+
+        <!-- Tarjeta de Último Vehículo Detectado -->
+        <div class="vehicle-detected-box">
+          <div class="plate-display">
+            <div class="license-plate">
+              <div class="plate-header-strip">
+                <span class="plate-dot"></span>
+                <span class="plate-country">BOLIVIA</span>
+                <span class="plate-dot"></span>
+              </div>
+              <span class="plate-number" id="txt-placa-actual">--- ----</span>
+            </div>
+          </div>
+
+          <div class="event-details">
+            <div class="detail-row">
+              <span class="label">Último Evento:</span>
+              <span class="val highlight" id="txt-evento-tipo">Esperando vehículo</span>
+            </div>
+            <div class="detail-row">
+              <span class="label">Cajón Asignado:</span>
+              <span class="val" id="txt-evento-cajon">--</span>
+            </div>
+            <div class="detail-row">
+              <span class="label">Tarifa / Cobro:</span>
+              <span class="val price" id="txt-evento-cobro">Bs. 0.00</span>
+            </div>
+            <div class="ia-confidence-row">
+              <div class="ia-conf-header">
+                <span>Confianza IA: <strong id="txt-confianza-val">--%</strong></span>
+                <span id="txt-tiempo-ia">-- ms</span>
+              </div>
+              <div class="progress-track">
+                <div class="progress-fill conf-fill" id="bar-confianza-fill" style="width: 0%;"></div>
+              </div>
+              <div class="ocr-crudo-line" id="txt-ocr-crudo">OCR crudo: --</div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Controles Rápidos de Barreras -->
+        <div class="barrier-controls">
+          <div class="barrier-group">
+            <div class="barrier-top">
+              <span class="barrier-label">Barrera Entrada</span>
+              <span class="barrier-status-tag" id="status-barrera-entrada">CERRADA</span>
+            </div>
+            <div class="btn-group">
+              <button id="btn-abrir-entrada" class="btn-action btn-sm">▲ Abrir</button>
+              <button id="btn-cerrar-entrada" class="btn-action btn-sm btn-outline">▼ Cerrar</button>
+            </div>
+          </div>
+          <div class="barrier-group">
+            <div class="barrier-top">
+              <span class="barrier-label">Barrera Salida</span>
+              <span class="barrier-status-tag" id="status-barrera-salida">CERRADA</span>
+            </div>
+            <div class="btn-group">
+              <button id="btn-abrir-salida" class="btn-action btn-sm">▲ Abrir</button>
+              <button id="btn-cerrar-salida" class="btn-action btn-sm btn-outline">▼ Cerrar</button>
+            </div>
+          </div>
+        </div>
+
+        <!-- Botones de Simulación y Prueba Directa -->
+        <div class="quick-sim-buttons three-cols">
+          <button id="btn-probar-ocr" class="btn-sim btn-sim-ia" title="Captura y analiza placa sin registrar ingreso ni abrir barrera">🔍 Probar IA</button>
+          <button id="btn-sim-llegada-entrada" class="btn-sim">🚗 Simular Entrada</button>
+          <button id="btn-sim-llegada-salida" class="btn-sim">🚙 Simular Salida</button>
+        </div>
+      </section>
+
+      <!-- TARJETA 2: Mapa de Cajones de Estacionamiento en Tiempo Real -->
+      <section class="card glass parking-card">
+        <div class="card-header">
+          <div class="card-title-group">
+            <span class="card-icon">🚗</span>
+            <h2>Estado de Cajones de Parqueo</h2>
+          </div>
+          <span class="slots-available" id="txt-cupos-libres">2 de 2 Libres</span>
+        </div>
+
+        <div class="slots-container">
+          <!-- Cajón 1 -->
+          <div class="parking-slot-card libre" id="slot-1">
+            <div class="slot-header">
+              <span class="slot-badge">C-01</span>
+              <span class="slot-status-text">LIBRE</span>
+            </div>
+            <div class="slot-visual">
+              <div class="car-illustration">🚘</div>
+              <div class="slot-ground-led"></div>
+            </div>
+            <div class="slot-metrics">
+              <div class="metric">
+                <span class="m-label">Sensor Distancia:</span>
+                <span class="m-val" id="dist-c1">-- cm</span>
+              </div>
+              <div class="metric">
+                <span class="m-label">Vehículo:</span>
+                <span class="m-val m-plate" id="placa-c1">Ninguno</span>
+              </div>
+            </div>
+            <button class="btn-toggle-slot" onclick="toggleSimularCajon(1)">Alternar Estado (Simular)</button>
+          </div>
+
+          <!-- Cajón 2 -->
+          <div class="parking-slot-card libre" id="slot-2">
+            <div class="slot-header">
+              <span class="slot-badge">C-02</span>
+              <span class="slot-status-text">LIBRE</span>
+            </div>
+            <div class="slot-visual">
+              <div class="car-illustration">🚘</div>
+              <div class="slot-ground-led"></div>
+            </div>
+            <div class="slot-metrics">
+              <div class="metric">
+                <span class="m-label">Sensor Distancia:</span>
+                <span class="m-val" id="dist-c2">-- cm</span>
+              </div>
+              <div class="metric">
+                <span class="m-label">Vehículo:</span>
+                <span class="m-val m-plate" id="placa-c2">Ninguno</span>
+              </div>
+            </div>
+            <button class="btn-toggle-slot" onclick="toggleSimularCajon(2)">Alternar Estado (Simular)</button>
+          </div>
+        </div>
+
+        <!-- Módulo de Seguridad y Telemetría Ambiental -->
+        <div class="ambient-safety-box">
+          <div class="safety-title">
+            <span>🛡️ Telemetría Ambiental Arduino (Seguridad)</span>
+          </div>
+          <div class="safety-grid">
+            <!-- Sensor Humo -->
+            <div class="gauge-card">
+              <div class="gauge-header">
+                <span class="g-title">Humo (MQ-2)</span>
+                <span class="g-val" id="txt-humo-val">0 ppm</span>
+              </div>
+              <div class="progress-track">
+                <div class="progress-fill" id="bar-humo-fill" style="width: 10%;"></div>
+              </div>
+              <span class="g-status normal" id="txt-humo-estado">Normal</span>
+            </div>
+
+            <!-- Sensor Temperatura -->
+            <div class="gauge-card">
+              <div class="gauge-header">
+                <span class="g-title">Temperatura</span>
+                <span class="g-val" id="txt-temp-val">24.0 °C</span>
+              </div>
+              <div class="progress-track">
+                <div class="progress-fill temp-fill" id="bar-temp-fill" style="width: 48%;"></div>
+              </div>
+              <span class="g-status normal" id="txt-temp-estado">Ambiente Óptimo</span>
+            </div>
+
+            <!-- Control Buzzer -->
+            <div class="gauge-card buzzer-card">
+              <div class="gauge-header">
+                <span class="g-title">Buzzer Alarma</span>
+                <span class="buzzer-state-badge" id="badge-buzzer">APAGADO</span>
+              </div>
+              <button id="btn-toggle-buzzer" class="btn-buzzer">🔔 Probar Alarma</button>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- TARJETA 3: Historial de Registros y Cobros -->
+      <section class="card glass logs-card">
+        <div class="card-header">
+          <div class="card-title-group">
+            <span class="card-icon">📋</span>
+            <h2>Registro de Accesos y Cobros</h2>
+          </div>
+          <button id="btn-refresh-historial" class="btn-icon">🔄 Refrescar</button>
+        </div>
+
+        <div class="table-wrapper">
+          <table class="history-table">
+            <thead>
+              <tr>
+                <th>Placa</th>
+                <th>Cajón</th>
+                <th>Hora Entrada</th>
+                <th>Hora Salida</th>
+                <th>Tiempo</th>
+                <th>Costo</th>
+                <th>Evidencia</th>
+              </tr>
+            </thead>
+            <tbody id="tbody-registros">
+              <tr>
+                <td colspan="7" class="empty-state">No hay registros de vehículos aún.</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </section>
+
+    </main>
+  </div>
+
+  <!-- MODAL DE CONFIGURACIÓN DINÁMICA DE IPS Y PUERTOS -->
+  <div id="modal-config" class="modal-overlay hidden">
+    <div class="modal-window glass">
+      <div class="modal-header">
+        <h3>⚙️ Configuración Dinámica de Conexiones</h3>
+        <button id="btn-cerrar-config" class="btn-close">&times;</button>
+      </div>
+      <div class="modal-body">
+        <p class="modal-intro">
+          Modifica las direcciones IP y puertos en caliente sin reiniciar el servidor.
+        </p>
+
+        <form id="form-config">
+          <div class="form-group">
+            <label for="cfg-camera-url">URL de Cámara IP (Celular):</label>
+            <input type="text" id="cfg-camera-url" placeholder="http://192.168.1.50:8080/photo.jpg" required>
+            <small class="helper-text">Ruta completa hacia la captura de IP Webcam (ej: .../photo.jpg).</small>
+          </div>
+
+          <div class="form-row">
+            <div class="form-group">
+              <label for="cfg-esp32-ip">IP del ESP32:</label>
+              <input type="text" id="cfg-esp32-ip" placeholder="192.168.1.120" required>
+            </div>
+            <div class="form-group">
+              <label for="cfg-esp32-port">Puerto ESP32:</label>
+              <input type="number" id="cfg-esp32-port" value="80" required>
+            </div>
+          </div>
+
+          <div class="form-row">
+            <div class="form-group">
+              <label for="cfg-arduino-port">Puerto USB Arduino (COM):</label>
+              <div class="input-select-group">
+                <input type="text" id="cfg-arduino-port" placeholder="COM8" required>
+                <button type="button" id="btn-detectar-com" class="btn-secondary">Auto Detectar</button>
+              </div>
+              <div id="lista-puertos-com" class="com-pills-container hidden"></div>
+            </div>
+            <div class="form-group">
+              <label for="cfg-arduino-baud">Baudios:</label>
+              <input type="number" id="cfg-arduino-baud" value="9600" required>
+            </div>
+          </div>
+
+          <div class="form-row">
+            <div class="form-group">
+              <label for="cfg-tarifa">Tarifa por Minuto (Bs.):</label>
+              <input type="number" step="0.10" id="cfg-tarifa" value="2.60" required>
+            </div>
+            <div class="form-group">
+              <label for="cfg-tiempo-barrera">Tiempo Barrera Abierta (seg):</label>
+              <input type="number" id="cfg-tiempo-barrera" value="4" required>
+            </div>
+          </div>
+
+          <div class="modal-footer-split">
+            <button type="button" id="btn-limpiar-historial" class="btn-danger-outline" title="Borra registros de prueba antes de tu presentación">
+              🗑️ Limpiar Historial
+            </button>
+            <div class="modal-actions">
+              <button type="button" id="btn-cancelar-config" class="btn-secondary">Cancelar</button>
+              <button type="submit" class="btn-primary">💾 Guardar Cambios</button>
+            </div>
+          </div>
+        </form>
+      </div>
+    </div>
+  </div>
+
+  <!-- Modal para Corregir Placa Manualmente -->
+  <div id="modal-editar-placa" class="modal-overlay hidden">
+    <div class="modal-window modal-sm glass">
+      <div class="modal-header">
+        <h3>✏️ Corregir Placa Registrada</h3>
+        <button id="btn-cerrar-editar-placa" class="btn-close">&times;</button>
+      </div>
+      <div class="modal-body">
+        <form id="form-editar-placa">
+          <input type="hidden" id="edit-registro-id">
+          <div class="form-group">
+            <label for="input-editar-placa">Matrícula corregida:</label>
+            <input type="text" id="input-editar-placa" placeholder="Ej: 1825-BOL" required style="text-transform: uppercase; font-family: var(--font-mono); font-weight: 700;">
+          </div>
+          <div class="modal-actions">
+            <button type="button" id="btn-cancelar-editar-placa" class="btn-secondary">Cancelar</button>
+            <button type="submit" class="btn-primary">✅ Actualizar Placa</button>
+          </div>
+        </form>
+      </div>
+    </div>
+  </div>
+
+  <!-- Modal para ver Foto de Evidencia en Grande -->
+  <div id="modal-foto" class="modal-overlay hidden">
+    <div class="modal-window photo-window glass">
+      <div class="modal-header">
+        <h3 id="modal-foto-titulo">Evidencia de Captura</h3>
+        <button id="btn-cerrar-foto" class="btn-close">&times;</button>
+      </div>
+      <div class="modal-body photo-body">
+        <img id="img-evidencia-full" src="" alt="Foto Evidencia">
+      </div>
+    </div>
+  </div>
+
+  <!-- Contenedor de Notificaciones Toast -->
+  <div id="toast-container" class="toast-container"></div>
+
+  <script src="/static/app.js"></script>
+</body>
+</html>
