@@ -1,6 +1,6 @@
 <div align="center">
 
-<img src="https://capsule-render.vercel.app/api?type=waving&color=0:0F172A,50:0369A1,100:06B6D4&height=200&section=header&text=SmartPark%20RealTime%20IoT&fontSize=44&fontColor=F8FAFC&desc=Control%20de%20Parqueo%20con%20RapidOCR%20PP-OCRv4%2C%20ESP32%2C%20Arduino%20Uno%20%26%20WebSockets&descSize=16&descColor=CFFAFE" width="100%" />
+<img src="https://capsule-render.vercel.app/api?type=waving&color=0:0F172A,50:0369A1,100:06B6D4&height=200&section=header&text=SmartPark%20RealTime%20IoT&fontSize=44&fontColor=F8FAFC&desc=Control%20de%20Parqueo%20con%20RapidOCR%20PP-OCRv4%2C%20ESP32%2C%20Arduino%20Uno%20%2B%20WebSockets&descSize=16&descColor=CFFAFE" width="100%" />
 
 # 🅿️ SmartPark RealTime IoT — Estacionamiento Inteligente en Tiempo Real
 
@@ -21,21 +21,21 @@ El control manual de estacionamientos sufre congestión en accesos, errores al t
 ## 🏛️ Arquitectura Distribuida Hardware-to-Cloud
 
 ```mermaid
-graph TD
-    subgraph Hardware ["CAPA FÍSICA IOT"]
+flowchart TD
+    subgraph Hardware["CAPA FÍSICA IOT"]
         A["Arduino Uno (HC-SR04 x2 + MQ-2 + LM35/NTC + Buzzer)"]
         B["ESP32 30p (HC-SR04 Entrada/Salida + Servos 360 Non-Blocking)"]
         C["Cámara IP Móvil (:8080/photo.jpg o /video)"]
     end
 
-    subgraph Backend ["SERVIDOR CENTRAL - FASTAPI (:8000)"]
+    subgraph Backend["SERVIDOR CENTRAL - FASTAPI (:8000)"]
         D["SerialReader Thread (9600 bps JSON)"]
         E["API REST + Debounce ESP32 (3.5s) + Proxy MJPEG"]
         F["PlateDetector (RapidOCR PP-OCRv4 ONNX + WinOCR)"]
         G["Database SQLite WAL (Levenshtein + Tarifas)"]
     end
 
-    subgraph Frontend ["PANEL DE CONTROL"]
+    subgraph Frontend["PANEL DE CONTROL"]
         H["Dashboard Web Glassmorphism (WebSocket /ws)"]
     end
 
