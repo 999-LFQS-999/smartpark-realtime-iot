@@ -5,11 +5,12 @@ import requests
 from pathlib import Path
 from typing import List
 
-from fastapi import FastAPI, WebSocket, WebSocketDisconnect, HTTPException, Body, Request
+from fastapi import FastAPI, WebSocket, WebSocketDisconnect, HTTPException, Body, Request, Depends
 from fastapi.staticfiles import StaticFiles
 from fastapi.responses import FileResponse, StreamingResponse
 from fastapi.middleware.cors import CORSMiddleware
 
+from auth_rbac import create_jwt, require_permission
 from config_manager import config_mgr
 import database
 import plate_detector
@@ -17,6 +18,7 @@ from serial_reader import arduino_listener
 
 BASE_DIR = Path(__file__).resolve().parent
 FRONTEND_DIR = BASE_DIR.parent / "frontend"
+WEB_DIST_DIR = BASE_DIR.parent / "web" / "dist"
 CAPTURAS_DIR = BASE_DIR / "data" / "capturas"
 CAPTURAS_DIR.mkdir(parents=True, exist_ok=True)
 
@@ -444,15 +446,182 @@ async def websocket_endpoint(websocket: WebSocket):
         ws_manager.disconnect(websocket)
 
 
-# --- ARCHIVOS ESTÁTICOS Y FRONTEND ---
+# --- ARCHIVOS ESTÁTICOS, API V2 RBAC Y FRONTEND ---
+@app.get("/api/health")
+def health_check():
+    return {"status": "ok", "service": "smartpark-vision-api", "version": "2.1.0"}
+
+
+@app.get("/api/v2/public/kiosko")
+def kiosko_publico():
+    return database.obtener_kiosko_publico()
+
+
+@app.post("/api/v2/auth/login")
+def login_v2(payload: dict = Body(...)):
+    username = str(payload.get("username", "")).strip()
+    password = str(payload.get("password", ""))
+    user = database.autenticar_usuario(username, password)
+    if not user:
+        raise HTTPException(status_code=401, detail="Credenciales inválidas")
+    token = create_jwt(user)
+    return {"token": token, "user": user}
+
+
+@app.get("/api/v2/shifts")
+def listar_turnos_v2(_user: dict = Depends(require_permission("shifts:read"))):
+    return {"turnos": database.listar_turnos()}
+
+
+@app.post("/api/v2/shifts/open")
+def abrir_turno_v2(payload: dict = Body(...), user: dict = Depends(require_permission("shifts:manage"))):
+    try:
+        monto = float(payload.get("monto_inicial", 0))
+        turno = database.abrir_turno(user["username"], user["name"], monto)
+        return {"status": "ok", "turno": turno}
+    except ValueError as exc:
+        raise HTTPException(status_code=400, detail=str(exc)) from exc
+
+
+@app.post("/api/v2/shifts/close")
+def cerrar_turno_v2(payload: dict = Body(...), user: dict = Depends(require_permission("shifts:manage"))):
+    try:
+        turno_id = int(payload.get("turno_id"))
+        declarado = float(payload.get("efectivo_declarado"))
+        turno = database.cerrar_turno(turno_id, declarado, user["username"], user["role"])
+        return {"status": "ok", "turno": turno}
+    except (TypeError, ValueError) as exc:
+        raise HTTPException(status_code=400, detail=str(exc)) from exc
+
+
+@app.post("/api/v2/ingresos")
+async def registrar_ingreso_v2(payload: dict = Body(...), user: dict = Depends(require_permission("entries:write"))):
+    placa = str(payload.get("placa", "")).strip().upper()
+    if len(placa) < 4:
+        raise HTTPException(status_code=400, detail="Placa inválida")
+    res = database.registrar_ingreso(placa)
+    database.registrar_auditoria(user["username"], user["role"], "ENTRY_RECORDED", f"Ingreso {placa} ({res.get('ticket_code')})")
+    await ws_manager.broadcast({"tipo": "vehiculo_entro", "datos": res})
+    return {"status": "ok", "ingreso": res}
+
+
+@app.post("/api/v2/salidas/placa")
+async def salida_por_placa_v2(payload: dict = Body(...), user: dict = Depends(require_permission("exits:write"))):
+    try:
+        liq = database.registrar_salida_v2(
+            identificador=str(payload.get("placa", "")),
+            por_qr=False,
+            metodo_pago=str(payload.get("metodo_pago", "Efectivo")),
+            actor=user["username"],
+            role=user["role"],
+            turno_id=payload.get("turno_id"),
+        )
+        await ws_manager.broadcast({"tipo": "vehiculo_salio", "datos": liq})
+        return {"status": "ok", "liquidacion": liq}
+    except ValueError as exc:
+        raise HTTPException(status_code=404, detail=str(exc)) from exc
+
+
+@app.post("/api/v2/salidas/qr")
+async def salida_por_qr_v2(payload: dict = Body(...), user: dict = Depends(require_permission("exits:write"))):
+    try:
+        liq = database.registrar_salida_v2(
+            identificador=str(payload.get("ticket_code", "")),
+            por_qr=True,
+            metodo_pago=str(payload.get("metodo_pago", "Efectivo")),
+            actor=user["username"],
+            role=user["role"],
+            turno_id=payload.get("turno_id"),
+        )
+        await ws_manager.broadcast({"tipo": "vehiculo_salio", "datos": liq})
+        return {"status": "ok", "liquidacion": liq}
+    except ValueError as exc:
+        raise HTTPException(status_code=404, detail=str(exc)) from exc
+
+
+@app.post("/api/v2/barrera/manual")
+async def barrera_manual_v2(payload: dict = Body(...), user: dict = Depends(require_permission("gates:manual"))):
+    reason = str(payload.get("reason", "")).strip()
+    if len(reason) < 5:
+        raise HTTPException(status_code=400, detail="Motivo obligatorio (mínimo 5 caracteres)")
+    res = await control_manual_barrera(payload)
+    database.registrar_auditoria(
+        user["username"],
+        user["role"],
+        "MANUAL_BARRIER",
+        f"Barrera {payload.get('barrera')} -> {payload.get('accion')} | Motivo: {reason}",
+    )
+    return res
+
+
+@app.get("/api/v2/tarifas")
+def obtener_tarifas_v2(_user: dict = Depends(require_permission("admin:tariffs"))):
+    return {"tarifas": database.obtener_tarifas()}
+
+
+@app.patch("/api/v2/tarifas")
+def actualizar_tarifas_v2(payload: dict = Body(...), user: dict = Depends(require_permission("admin:tariffs"))):
+    tarifas = database.actualizar_tarifas(payload, actor=user["username"])
+    return {"status": "ok", "tarifas": tarifas}
+
+
+@app.get("/api/v2/vip")
+def listar_vip_v2(_user: dict = Depends(require_permission("admin:vip"))):
+    return {"abonados": database.listar_vip()}
+
+
+@app.post("/api/v2/vip")
+def agregar_vip_v2(payload: dict = Body(...), user: dict = Depends(require_permission("admin:vip"))):
+    try:
+        vip = database.agregar_vip(
+            placa=str(payload.get("placa", "")),
+            titular=str(payload.get("titular", "")),
+            plan=str(payload.get("plan", "Mensual 24/7")),
+            actor=user["username"],
+        )
+        return {"status": "ok", "abonado": vip}
+    except ValueError as exc:
+        raise HTTPException(status_code=400, detail=str(exc)) from exc
+
+
+@app.delete("/api/v2/vip/{placa}")
+def eliminar_vip_v2(placa: str, user: dict = Depends(require_permission("admin:vip"))):
+    ok = database.eliminar_vip(placa, actor=user["username"])
+    if not ok:
+        raise HTTPException(status_code=404, detail="Abonado VIP no encontrado")
+    return {"status": "ok"}
+
+
+@app.get("/api/v2/finanzas/resumen")
+def resumen_finanzas_v2(_user: dict = Depends(require_permission("finance:read"))):
+    return database.obtener_resumen_finanzas()
+
+
+@app.get("/api/v2/admin/audit")
+def obtener_auditoria_v2(_user: dict = Depends(require_permission("admin:audit"))):
+    return {"audit_logs": database.obtener_auditoria()}
+
+
 app.mount("/capturas", StaticFiles(directory=str(CAPTURAS_DIR)), name="capturas")
+
+if WEB_DIST_DIR.exists() and (WEB_DIST_DIR / "assets").exists():
+    app.mount("/assets", StaticFiles(directory=str(WEB_DIST_DIR / "assets")), name="web_assets")
 
 if FRONTEND_DIR.exists():
     app.mount("/static", StaticFiles(directory=str(FRONTEND_DIR)), name="static")
 
 
-@app.get("/")
-def raiz():
+@app.get("/{full_path:path}")
+def spa_fallback(full_path: str = ""):
+    if full_path.startswith("api/") or full_path == "ws":
+        raise HTTPException(status_code=404, detail="Endpoint no encontrado")
+    if WEB_DIST_DIR.exists():
+        candidate = WEB_DIST_DIR / full_path
+        if full_path and candidate.is_file():
+            return FileResponse(candidate)
+        dist_index = WEB_DIST_DIR / "index.html"
+        if dist_index.exists():
+            return FileResponse(dist_index)
     index_path = FRONTEND_DIR / "index.html"
     if index_path.exists():
         return FileResponse(index_path)

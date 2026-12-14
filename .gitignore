@@ -11,6 +11,12 @@ backend/data/config.json
 backend/data/capturas/*.jpg
 backend/test_ocr.jpg
 
+# Frontend React v2 y variables de entorno
+web/node_modules/
+web/dist/
+.env
+web/.env
+
 # Archivos ajenos / simuladores externos y logs
 *.pkt
 *.log
