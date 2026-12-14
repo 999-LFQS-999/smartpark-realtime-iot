@@ -1,143 +1,110 @@
 <div align="center">
 
-<img src="https://capsule-render.vercel.app/api?type=waving&color=0:0F172A,50:0369A1,100:06B6D4&height=200&section=header&text=SmartPark%20RealTime%20IoT&fontSize=44&fontColor=F8FAFC&desc=Control%20de%20Parqueo%20con%20RapidOCR%20PP-OCRv4%2C%20ESP32%2C%20Arduino%20Uno%20%2B%20WebSockets&descSize=16&descColor=CFFAFE" width="100%" />
+<img src="https://capsule-render.vercel.app/api?type=waving&color=0:070B14,45:0F172A,80:064E3B,100:00E5FF&height=210&section=header&text=SmartPark%20Vision%20v2.0&fontSize=44&fontColor=F8FAFC&desc=Arquitectura%20H%C3%ADbrida%20IoT%20Edge%20%2B%20LPR%20%2B%20RBAC%20Dual-Mode&descSize=16&descColor=BAE6FD&animation=fadeIn" width="100%" alt="SmartPark Vision Header" />
 
-# 🅿️ SmartPark RealTime IoT — Estacionamiento Inteligente en Tiempo Real
+<br />
 
-[![Python](https://img.shields.io/badge/Python-3.10%2B-3776AB?logo=python&logoColor=white&style=for-the-badge)](https://www.python.org/) [![FastAPI](https://img.shields.io/badge/Backend-FastAPI%20%2B%20WebSockets-009688?logo=fastapi&logoColor=white&style=for-the-badge)](https://fastapi.tiangolo.com/) [![RapidOCR](https://img.shields.io/badge/Visi%C3%B3n-RapidOCR%20PP--OCRv4%20%28ONNX%29-8B5CF6?style=for-the-badge)](https://github.com/RapidAI/RapidOCR) [![ESP32](https://img.shields.io/badge/IoT-ESP32%20%2B%20Arduino%20Uno-00979D?logo=arduino&logoColor=white&style=for-the-badge)](hardware/) [![SQLite](https://img.shields.io/badge/Database-SQLite%20WAL-003B57?logo=sqlite&logoColor=white&style=for-the-badge)](backend/database.py)
+[![Python](https://img.shields.io/badge/Backend-FastAPI%20%2B%20JWT%20RBAC-009688?logo=fastapi&logoColor=white&style=for-the-badge)](backend/main.py) [![React](https://img.shields.io/badge/Frontend-React%2018%20%2B%20Router%20Lazy-61DAFB?logo=react&logoColor=black&style=for-the-badge)](web/src/App.jsx) [![Vision](https://img.shields.io/badge/Vision-RapidOCR%20PP--OCRv4%20%2B%20Levenshtein-8B5CF6?style=for-the-badge)](backend/plate_detector.py) [![IoT](https://img.shields.io/badge/Edge%20IoT-ESP32%20%2B%20Arduino%20Uno-00979D?logo=arduino&logoColor=white&style=for-the-badge)](hardware/esp32_parking/esp32_parking.ino) [![SQLite](https://img.shields.io/badge/Database-SQLite%20WAL%20%2B%20Turnos-003B57?logo=sqlite&logoColor=white&style=for-the-badge)](backend/database.py) [![Deploy](https://img.shields.io/badge/Deploy-Render%20%2B%20Docker-2496ED?logo=docker&logoColor=white&style=for-the-badge)](docker-compose.yml)
 
 </div>
 
 ---
 
-### 🌟 Resumen Ejecutivo & Problema que Resuelve
+## 🎯 Resumen Ejecutivo
 
-El control manual de estacionamientos sufre congestión en accesos, errores al transcribir matrículas y falta de visibilidad inmediata sobre disponibilidad de cajones o alertas ambientales.
+**SmartPark Vision v2.0** evoluciona a una arquitectura **Híbrida Edge + Centralizada** con enfoque **Dual-Mode**:
 
-**SmartPark RealTime IoT** integra **hardware físico no bloqueante (`ESP32` + `Arduino Uno`)**, **visión artificial (`RapidOCR PP-OCRv4` sobre ONNX)** y una **arquitectura reactiva (`FastAPI` + `WebSockets` + `SQLite WAL`)** capaz de detectar vehículos por ultrasonido, leer la placa vehicular desde una cámara IP móvil, emparejar variaciones de lectura mediante **distancia de Levenshtein (`<= 1` carácter)** al momento del cobro, accionar barreras 360° y monitorear riesgo de incendio (`MQ-2` + temperatura) en tiempo real.
+1. **Vitrina Interactiva (`VITE_APP_MODE=showcase` · Render.com Static Site):** Portada comercial (`/`), **Kiosko Público LED (`/kiosko`)** con disponibilidad y consulta de pases VIP por WhatsApp, vista técnica (`/arquitectura`) y acceso en **1 clic** a cada workspace operativo con simulador LPR, tickets QR y telemetría IoT sin hardware físico.
+2. **Núcleo Completo de Producción (`VITE_APP_MODE=production` · FastAPI + Docker):** Servidores físicos ESP32/Arduino en las barreras junto a un backend centralizado con **JWT HS256**, **RBAC en servidor**, **tarifas flexibles (gracia/mínima/minuto)**, **abonados VIP**, **tickets QR de respaldo (`SP-...`)**, **arqueo de turnos** y **bitácora `audit_logs`**.
 
 ---
 
-## 🏛️ Arquitectura Distribuida Hardware-to-Cloud
+## 🏗️ Arquitectura Híbrida Edge + Centralizada
 
 ```mermaid
 flowchart TD
-    subgraph Hardware["CAPA FÍSICA IOT"]
-        A["Arduino Uno (HC-SR04 x2 + MQ-2 + LM35/NTC + Buzzer)"]
-        B["ESP32 30p (HC-SR04 Entrada/Salida + Servos 360 Non-Blocking)"]
-        C["Cámara IP Móvil (:8080/photo.jpg o /video)"]
+    subgraph Edge["Capa Edge (Autonomia Fisica en Caseta)"]
+        ESP["ESP32 Servos 360 millis + Portal Cautivo NVS"]
+        ARD["Arduino Uno HC-SR04 + Humo MQ-2 + Temp LM35"]
     end
 
-    subgraph Backend["SERVIDOR CENTRAL - FASTAPI (:8000)"]
-        D["SerialReader Thread (9600 bps JSON)"]
-        E["API REST + Debounce ESP32 (3.5s) + Proxy MJPEG"]
-        F["PlateDetector (RapidOCR PP-OCRv4 ONNX + WinOCR)"]
-        G["Database SQLite WAL (Levenshtein + Tarifas)"]
+    subgraph Core["Nucleo Central FastAPI + SQLite WAL"]
+        API["FastAPI + WebSockets + JWT RBAC (/api/v2/*)"]
+        LPR["RapidOCR PP-OCRv4 + Levenshtein <= 1 + Tickets QR"]
+        DB["SQLite WAL: cajones, registros, turnos_caja, abonados_vip, audit_logs"]
+        API --> LPR --> DB
     end
 
-    subgraph Frontend["PANEL DE CONTROL"]
-        H["Dashboard Web Glassmorphism (WebSocket /ws)"]
+    subgraph Web["Frontend Desacoplado (React.lazy)"]
+        Kiosk["/kiosko Pantalla LED Publica + WhatsApp VIP"]
+        WOp["/operador Caseta LPR, QR, Turnos y Barrera"]
+        WAdm["/admin Sensores IoT, Tarifas, VIP y Audit Logs"]
+        WFin["/finanzas Solo Lectura Arqueos y CSV"]
     end
 
-    A -->|USB Serial JSON| D
-    B -->|HTTP POST JSON| E
-    E -->|Orden Apertura/Cierre Timeout 2s| B
-    C -->|Captura / Stream| F
-    D -->|Telemetría Live| H
-    E <--> F
-    E <--> G
-    E -->|Eventos en Vivo| H
+    Edge -->|HTTP JSON + Serial 9600bps| API
+    Web --> API
 
-    classDef hw fill:#311042,stroke:#EC4899,stroke-width:2px,color:#F1F5F9;
-    classDef be fill:#0F172A,stroke:#38BDF8,stroke-width:2px,color:#F1F5F9;
-    classDef ui fill:#064E3B,stroke:#10B981,stroke-width:2px,color:#F1F5F9;
+    classDef edge fill:#064E3B,stroke:#10B981,stroke-width:2px,color:#F8FAFC;
+    classDef core fill:#311042,stroke:#A855F7,stroke-width:2px,color:#F8FAFC;
+    classDef web fill:#1E293B,stroke:#00E5FF,stroke-width:2px,color:#F8FAFC;
 
-    class A,B,C hw;
-    class D,E,F,G be;
-    class H ui;
+    class ESP,ARD edge;
+    class API,LPR,DB core;
+    class Kiosk,WOp,WAdm,WFin web;
 ```
-
----
-
-## 🔀 Flujo de Acceso, Reconocimiento OCR y Cobro
 
 ```mermaid
 sequenceDiagram
     autonumber
-    actor Auto as Vehículo en Acceso
-    participant ESP as ESP32 (Ultrasónico + Servo millis)
-    participant API as FastAPI Backend (:8000)
-    participant OCR as RapidOCR PP-OCRv4
-    participant DB as SQLite WAL (Levenshtein)
-    participant UI as Dashboard Web (/ws)
+    actor Operador
+    participant Cam as LPR / Simulador QR
+    participant API as FastAPI RBAC (/api/v2)
+    participant DB as SQLite WAL + Turnos
+    participant Gate as ESP32 Barrera
 
-    Auto->>ESP: Distancia <= 2 cm detectada en Entrada/Salida
-    ESP->>API: POST /api/vehiculo/llegada_entrada (HTTP timeout 2000ms)
-    API->>API: Debounce anti-rebote (3.5 s)
-    API->>OCR: Captura frame desde cámara IP y normaliza placa
-    OCR-->>API: Placa + confianza (%) + evidencia JPG
-    API->>DB: Registra ingreso en cajón libre o liquida salida (Levenshtein <= 1)
-    DB-->>API: Tarifa por minuto y actualización de cajón
-    API->>ESP: POST /api/barrera/entrada (Servo no bloqueante millis)
-    API-->>UI: Broadcast WebSocket en vivo + tabla saneada anti-XSS
+    Operador->>API: POST /api/v2/shifts/open (Bearer JWT)
+    Cam->>API: POST /api/v2/ingresos (placa 4021-XRT)
+    API->>DB: Asigna Cajon libre + Genera SP-0001-XXXX
+    API-->>Operador: Imprime Ticket QR 80mm
+    Cam->>API: POST /api/v2/salidas/qr o placa (Levenshtein <= 1)
+    API->>DB: Verifica Abonado VIP / Minutos gracia + Suma a turno activo
+    API->>Gate: Orden apertura barrera salida
+    API-->>Operador: Emite liquidacion y registra en audit_logs
 ```
 
 ---
 
-## 🛠️ Ingeniería y Mejoras Clave Implementadas
+## 🔐 Matriz RBAC de Ventanas Independientes
 
-| Capa | Mejora / Característica Técnica | Archivo |
-| :--- | :--- | :--- |
-| **Firmware ESP32** | Máquina de estados no bloqueante con `millis()` (`ServoTask`), `http.setTimeout(2000)`, portal cautivo `NVS Preferences` con `escapeHtml()` y sin exponer `wifi_pass`. | [`hardware/esp32_parking/esp32_parking.ino`](hardware/esp32_parking/esp32_parking.ino) |
-| **Firmware Arduino** | Lectura dual `HC-SR04`, soporte híbrido `LM35` / `NTC 10K` (Steinhart-Hart), umbral de humo `UMBRAL_HUMO_PELIGRO = 400` y comando `BUZZER:ON/OFF`. | [`hardware/arduino_parking/arduino_parking.ino`](hardware/arduino_parking/arduino_parking.ino) |
-| **Backend & Seguridad** | Validación estricta de `barrera` y `accion` en `/api/barrera/manual` (HTTP `400`), CORS configurable (`CORS_ORIGINS`) y creación automática de `capturas/`. | [`backend/main.py`](backend/main.py) |
-| **Base de Datos & OCR** | Modo `SQLite WAL`, tolerancia difusa Levenshtein `<= 1` carácter ante errores OCR y limpieza controlada para demos. | [`backend/database.py`](backend/database.py) · [`backend/plate_detector.py`](backend/plate_detector.py) |
-| **Frontend sin XSS** | Escape HTML (`escapeHtml`), listeners delegados (`0` `onclick=` inline) y modo simulación completo sin hardware físico. | [`frontend/app.js`](frontend/app.js) |
-
----
-
-## 📂 Estructura del Repositorio
-
-```text
-smartpark-realtime-iot/
-├── main.py                                  # Lanzador raíz Uvicorn
-├── backend/
-│   ├── main.py                              # FastAPI, WebSockets y proxy MJPEG sin fugas
-│   ├── database.py                          # SQLite WAL, tarifas y distancia de Levenshtein
-│   ├── plate_detector.py                    # RapidOCR PP-OCRv4 (ONNX) + respaldo WinOCR
-│   ├── serial_reader.py                     # Lector USB Serial automático Arduino
-│   ├── config_manager.py                    # Persistencia en tiempo real
-│   ├── data/config.example.json             # Plantilla limpia de IPs y tarifa
-│   └── requirements.txt
-├── frontend/                                # Dashboard Dark Glassmorphism (HTML/CSS/JS)
-├── hardware/
-│   ├── arduino_parking/arduino_parking.ino  # Firmware Arduino Uno
-│   ├── esp32_parking/esp32_parking.ino      # Firmware ESP32 (servos 360 + AP setup)
-│   └── CONEXIONES_*.md / MAPA_*.md          # 6 guías completas de cableado y protoboard
-├── pruebas/
-│   ├── generar_placas_demo.py               # Generador TrueType de placas sintéticas
-│   ├── imagenes_placas/                     # 5 placas demo de alta nitidez
-│   ├── simulador_esp32.py / simulador_arduino.py / test_camara_ip.py
-└── tests/
-    └── test_parking_core.py                 # Suite unittest (BD, Levenshtein y validación API)
-```
+| Rol / Ruta | Acceso | Qué Puede Hacer | Qué Tiene Bloqueado |
+| :--- | :--- | :--- | :--- |
+| **`/kiosko`** | Público | Cupos libres LED, tarifario, alertas ambientales y WhatsApp VIP | Cero acceso administrativo ni operativo |
+| **`admin` (`/admin`)** | Privado | Telemetría MQ-2/LM35, tarifas flexibles, alta/baja VIP, WhatsApp y `audit_logs` | Control total auditable |
+| **`operador` (`/operador`)** | Privado | Turnos de caja, ingresos LPR, salidas por placa/QR, ticket `80mm` y barrera manual auditada | Sin edición de tarifas, VIP ni auditoría admin |
+| **`finanzas` (`/finanzas`)** | Privado | Arqueos por turno, ingresos por Efectivo/QR/Tarjeta y exportación CSV | **Solo lectura** (sin control de barreras ni tarifas) |
 
 ---
 
-## 🚀 Puesta en Marcha y Verificación
+## 🧪 Pruebas Verificadas
 
+* `python tests/test_parking_core.py` — Asignación de cajones, parqueo lleno, Levenshtein OCR `<= 1`, edición y validación de barrera (**4/4 OK**).
+* `python tests/test_v2_rbac_and_shifts.py` — Login JWT, bloqueos HTTP `401`/`403` entre roles, ciclo completo turno + ticket QR + salida VIP `Bs. 0.00` + barrera manual auditada (**3/3 OK**).
+* `node --test web/tests/core.test.js` — RBAC frontend, distancia Levenshtein, reglas de tarifa flexible/gracia/VIP (**3/3 OK**).
+* `npm --prefix web run lint` (`0` errores) y `npm --prefix web run build` con separación automática de chunks por rol.
+
+---
+
+## 🚀 Despliegue y Ejecución
+
+### 1. Vitrina Interactiva en Render.com (`render.yaml`)
+1. Conecta el repositorio en Render como **Blueprint** usando [`render.yaml`](render.yaml).
+2. Render publicará la vitrina estática desde `web/` (`VITE_APP_MODE=showcase`) lista para probar el Kiosko LED y los 3 workspaces.
+
+### 2. Producción Completa con Docker (`FastAPI + SPA + Persistencia`)
 ```bash
-# 1. Instalar dependencias y copiar configuración base
-pip install -r backend/requirements.txt
-cp backend/data/config.example.json backend/data/config.json
-
-# 2. Regenerar banco de placas demo y correr pruebas unitarias
-python pruebas/generar_placas_demo.py
-python -m unittest tests/test_parking_core.py -v
-
-# 3. Iniciar servidor FastAPI (:8000)
-cd backend
-python -m uvicorn main:app --host 0.0.0.0 --port 8000 --reload
+cp .env.example .env
+docker compose up --build -d
 ```
-
-*Abre `http://localhost:8000`. Para probar sin maqueta física utiliza los botones de simulación del dashboard o ejecuta `python pruebas/simulador_esp32.py` y `python pruebas/simulador_arduino.py`.*
+* Sistema unificado en `http://localhost:8000` (API `/api/v2/*` + WebSockets `/ws` + Frontend compilado).
+* Credenciales iniciales de desarrollo: `admin`, `operador`, `finanzas` / `SmartPark2026!` (rotar antes de instalar en sitio).

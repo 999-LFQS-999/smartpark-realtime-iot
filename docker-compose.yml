@@ -1,0 +1,18 @@
+services:
+  smartpark:
+    build:
+      context: .
+      args:
+        VITE_APP_MODE: production
+        VITE_API_URL: ""
+        VITE_WHATSAPP_NUMBER: ${VITE_WHATSAPP_NUMBER:-59170000000}
+    environment:
+      JWT_SECRET: ${JWT_SECRET:-replace-with-secure-64-char-secret}
+      CORS_ORIGINS: ${CORS_ORIGIN:-*}
+    volumes:
+      - smartpark_data:/app/backend/data
+    ports:
+      - "8000:8000"
+
+volumes:
+  smartpark_data:
