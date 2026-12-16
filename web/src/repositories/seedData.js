@@ -11,7 +11,7 @@ export function createInitialSmartParkState() {
       tarifaMinima: 3.0,
       minutosGracia: 5,
       tarifaNocturna: 15.0,
-      whatsappPhone: import.meta.env?.VITE_WHATSAPP_NUMBER || '59170000000',
+      whatsappPhone: import.meta.env?.VITE_WHATSAPP_NUMBER || '',
     },
     users: [
       { id: 1, username: 'admin', name: 'Luis Fernando Quispe', role: 'admin' },

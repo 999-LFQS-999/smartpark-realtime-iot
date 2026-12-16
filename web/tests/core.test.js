@@ -50,4 +50,7 @@ test('Flexible tariff engine handles grace period, min fee, VIP pass, and WhatsA
 
   const url = buildWhatsAppSupportUrl('+591 700-00000', 'Consulta Plan VIP');
   assert.ok(url.startsWith('https://wa.me/59170000000?text='));
+
+  const genericUrl = buildWhatsAppSupportUrl('', 'Consulta Plan VIP');
+  assert.ok(genericUrl.startsWith('https://wa.me/?text='));
 });

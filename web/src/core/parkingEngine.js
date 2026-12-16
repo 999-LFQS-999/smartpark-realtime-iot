@@ -60,6 +60,9 @@ export function formatCurrency(amount, symbol = 'Bs.') {
 }
 
 export function buildWhatsAppSupportUrl(phone, message) {
-  const digits = String(phone || '').replace(/\D+/g, '') || '59170000000';
-  return `https://wa.me/${digits}?text=${encodeURIComponent(message || '')}`;
+  const digits = String(phone || '').replace(/\D+/g, '');
+  const encoded = encodeURIComponent(message || '');
+  return digits
+    ? `https://wa.me/${digits}?text=${encoded}`
+    : `https://wa.me/?text=${encoded}`;
 }

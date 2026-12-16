@@ -10,7 +10,7 @@ services:
       - key: VITE_APP_MODE
         value: showcase
       - key: VITE_WHATSAPP_NUMBER
-        value: "59170000000"
+        value: ""
     routes:
       - type: rewrite
         source: /*
