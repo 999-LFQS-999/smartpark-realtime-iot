@@ -4,13 +4,15 @@
 
 <br />
 
-[![Python](https://img.shields.io/badge/Backend-FastAPI%20%2B%20JWT%20RBAC-009688?logo=fastapi&logoColor=white&style=for-the-badge)](backend/main.py) [![React](https://img.shields.io/badge/Frontend-React%2018%20%2B%20Router%20Lazy-61DAFB?logo=react&logoColor=black&style=for-the-badge)](web/src/App.jsx) [![Vision](https://img.shields.io/badge/Vision-RapidOCR%20PP--OCRv4%20%2B%20Levenshtein-8B5CF6?style=for-the-badge)](backend/plate_detector.py) [![IoT](https://img.shields.io/badge/Edge%20IoT-ESP32%20%2B%20Arduino%20Uno-00979D?logo=arduino&logoColor=white&style=for-the-badge)](hardware/esp32_parking/esp32_parking.ino) [![SQLite](https://img.shields.io/badge/Database-SQLite%20WAL%20%2B%20Turnos-003B57?logo=sqlite&logoColor=white&style=for-the-badge)](backend/database.py) [![Deploy](https://img.shields.io/badge/Deploy-Render%20%2B%20Docker-2496ED?logo=docker&logoColor=white&style=for-the-badge)](docker-compose.yml)
+[![Live Demo](https://img.shields.io/badge/Live%20Demo-Render%20Online-00E5FF?logo=render&logoColor=black&style=for-the-badge)](https://smartpark-vision-showcase.onrender.com) [![Python](https://img.shields.io/badge/Backend-FastAPI%20%2B%20JWT%20RBAC-009688?logo=fastapi&logoColor=white&style=for-the-badge)](backend/main.py) [![React](https://img.shields.io/badge/Frontend-React%2018%20%2B%20Router%20Lazy-61DAFB?logo=react&logoColor=black&style=for-the-badge)](web/src/App.jsx) [![Vision](https://img.shields.io/badge/Vision-RapidOCR%20PP--OCRv4%20%2B%20Levenshtein-8B5CF6?style=for-the-badge)](backend/plate_detector.py) [![IoT](https://img.shields.io/badge/Edge%20IoT-ESP32%20%2B%20Arduino%20Uno-00979D?logo=arduino&logoColor=white&style=for-the-badge)](hardware/esp32_parking/esp32_parking.ino) [![SQLite](https://img.shields.io/badge/Database-SQLite%20WAL%20%2B%20Turnos-003B57?logo=sqlite&logoColor=white&style=for-the-badge)](backend/database.py) [![Deploy](https://img.shields.io/badge/Deploy-Render%20%2B%20Docker-2496ED?logo=docker&logoColor=white&style=for-the-badge)](docker-compose.yml)
 
 </div>
 
 ---
 
 ## 🎯 Resumen Ejecutivo
+
+🌐 **Demo Interactiva en Vivo:** [https://smartpark-vision-showcase.onrender.com](https://smartpark-vision-showcase.onrender.com)
 
 **SmartPark Vision v2.0** evoluciona a una arquitectura **Híbrida Edge + Centralizada** con enfoque **Dual-Mode**:
 
